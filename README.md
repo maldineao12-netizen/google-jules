@@ -50,4 +50,12 @@ Sistema de gestão completo para vendas, estoque e investimentos, desenvolvido c
 
 ## 📦 Deploy no Netlify
 
-O projeto está configurado para deploy automático no Netlify. Certifique-se de configurar as variáveis de ambiente `NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_ANON_KEY` no painel do Netlify.
+O projeto está configurado para deploy automático no Netlify.
+
+### Importante: Variáveis de Ambiente
+Para que o deploy funcione corretamente, você **deve** configurar as seguintes variáveis de ambiente no painel do Netlify (Site settings > Build & deploy > Environment):
+
+1. `NEXT_PUBLIC_SUPABASE_URL`: Sua URL do projeto Supabase.
+2. `NEXT_PUBLIC_SUPABASE_ANON_KEY`: Sua chave anônima (anon key).
+
+O projeto utiliza `force-dynamic` em todas as rotas protegidas para garantir que o Next.js não tente inicializar o cliente Supabase durante o build (quando as variáveis podem não estar disponíveis), evitando falhas no processo de compilação.

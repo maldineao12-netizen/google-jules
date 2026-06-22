@@ -1,4 +1,5 @@
-'use client'
+'use client';
+export const dynamic = 'force-dynamic';
 
 import { useEffect, useState } from 'react'
 import { DashboardLayout } from '@/components/dashboard/layout'
@@ -11,7 +12,7 @@ import {
   PackageSearch
 } from 'lucide-react'
 import { SalesChart } from '@/components/dashboard/sales-chart'
-import { format, subDays, startOfDay } from 'date-fns'
+import { format, subDays } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
 
 export default function DashboardPage() {
@@ -29,53 +30,58 @@ export default function DashboardPage() {
     async function fetchStats() {
       setLoading(true)
 
-      // Fetch total sales
-      const { data: sales } = await supabase
-        .from('sales')
-        .select('total, created_at')
+      try {
+        // Fetch total sales
+        const { data: sales } = await supabase
+          .from('sales')
+          .select('total, created_at')
 
-      const totalSalesValue = sales?.reduce((acc, sale) => acc + Number(sale.total), 0) || 0
+        const totalSalesValue = sales?.reduce((acc: number, sale: any) => acc + Number(sale.total), 0) || 0
 
-      // Fetch total investments
-      const { data: investments } = await supabase
-        .from('investments')
-        .select('valor')
+        // Fetch total investments
+        const { data: investments } = await supabase
+          .from('investments')
+          .select('valor')
 
-      const totalInvestmentsValue = investments?.reduce((acc, inv) => acc + Number(inv.valor), 0) || 0
+        const totalInvestmentsValue = investments?.reduce((acc: number, inv: any) => acc + Number(inv.valor), 0) || 0
 
-      // Fetch low stock products
-      const { count: lowStock } = await supabase
-        .from('products')
-        .select('*', { count: 'exact', head: true })
-        .lt('estoque', 5)
+        // Fetch low stock products
+        const { count: lowStock } = await supabase
+          .from('products')
+          .select('*', { count: 'exact', head: true })
+          .lt('estoque', 5)
 
-      setStats({
-        totalSales: totalSalesValue,
-        totalInvestments: totalInvestmentsValue,
-        profit: totalSalesValue - totalInvestmentsValue,
-        lowStock: lowStock || 0
-      })
+        setStats({
+          totalSales: totalSalesValue,
+          totalInvestments: totalInvestmentsValue,
+          profit: totalSalesValue - totalInvestmentsValue,
+          lowStock: lowStock || 0
+        })
 
-      // Process chart data (last 7 days)
-      const last7Days = Array.from({ length: 7 }, (_, i) => {
-        const date = subDays(new Date(), i)
-        return {
-          name: format(date, 'dd/MM', { locale: ptBR }),
-          fullDate: format(date, 'yyyy-MM-dd'),
-          total: 0
-        }
-      }).reverse()
+        // Process chart data (last 7 days)
+        const last7Days = Array.from({ length: 7 }, (_, i) => {
+          const date = subDays(new Date(), i)
+          return {
+            name: format(date, 'dd/MM', { locale: ptBR }),
+            fullDate: format(date, 'yyyy-MM-dd'),
+            total: 0
+          }
+        }).reverse()
 
-      sales?.forEach(sale => {
-        const saleDate = format(new Date(sale.created_at), 'yyyy-MM-dd')
-        const day = last7Days.find(d => d.fullDate === saleDate)
-        if (day) {
-          day.total += Number(sale.total)
-        }
-      })
+        sales?.forEach((sale: any) => {
+          const saleDate = format(new Date(sale.created_at), 'yyyy-MM-dd')
+          const day = last7Days.find(d => d.fullDate === saleDate)
+          if (day) {
+            day.total += Number(sale.total)
+          }
+        })
 
-      setChartData(last7Days)
-      setLoading(false)
+        setChartData(last7Days)
+      } catch (err) {
+        console.error(err)
+      } finally {
+        setLoading(false)
+      }
     }
 
     fetchStats()

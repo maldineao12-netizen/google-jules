@@ -1,4 +1,5 @@
-'use client'
+'use client';
+export const dynamic = 'force-dynamic';
 
 import { useState, useEffect } from 'react'
 import { DashboardLayout } from '@/components/dashboard/layout'
@@ -42,14 +43,18 @@ export default function NewSalePage() {
   }, [])
 
   async function fetchProducts() {
-    let query = supabase.from('products').select('*').gt('estoque', 0)
+    try {
+      let query = supabase.from('products').select('*').gt('estoque', 0)
 
-    if (search) {
-      query = query.ilike('nome', `%${search}%`)
+      if (search) {
+        query = query.ilike('nome', `%${search}%`)
+      }
+
+      const { data } = await query.order('nome').limit(5)
+      setProducts(data || [])
+    } catch (err) {
+      console.error(err)
     }
-
-    const { data } = await query.order('nome').limit(5)
-    setProducts(data || [])
   }
 
   const addToCart = (product: any) => {
@@ -95,7 +100,7 @@ export default function NewSalePage() {
     }))
   }
 
-  const subtotal = cart.reduce((acc, item) => acc + (item.preco * item.quantidade), 0)
+  const subtotal = cart.reduce((acc: number, item: any) => acc + (item.preco * item.quantidade), 0)
   const total = Math.max(0, subtotal - descontoExtra)
 
   const handleSubmit = async () => {
@@ -115,7 +120,7 @@ export default function NewSalePage() {
         p_cliente: cliente,
         p_total: total,
         p_desconto_extra: descontoExtra,
-        p_items: cart.map(item => ({
+        p_items: cart.map((item: any) => ({
           product_id: item.id,
           quantidade: item.quantidade,
           preco_unitario: item.preco,
@@ -186,7 +191,7 @@ export default function NewSalePage() {
                  </div>
                ) : (
                  <div className="space-y-4">
-                    {cart.map(item => (
+                    {cart.map((item: any) => (
                       <div key={item.id} className="flex items-center justify-between border-b pb-4">
                          <div className="flex-1">
                             <p className="font-medium">{item.nome}</p>

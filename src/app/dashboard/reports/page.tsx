@@ -1,4 +1,5 @@
-'use client'
+'use client';
+export const dynamic = 'force-dynamic';
 
 import { useState, useEffect } from 'react'
 import { DashboardLayout } from '@/components/dashboard/layout'
@@ -8,7 +9,6 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import {
   Download,
   FileSpreadsheet,
-  FileText,
   Loader2,
   TrendingUp,
   TrendingDown,
@@ -23,53 +23,56 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { format, startOfMonth, endOfMonth, subMonths } from 'date-fns'
+import { format } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
 
 export default function ReportsPage() {
   const [sales, setSales] = useState<any[]>([])
   const [investments, setInvestments] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
-  const [isAdmin, setIsAdmin] = useState(false)
 
   const supabase = createClient()
 
   useEffect(() => {
     async function fetchData() {
       setLoading(true)
-      const { data: { user } } = await supabase.auth.getUser()
-      if (user) {
-        const { data: profile } = await supabase
-          .from('profiles')
-          .select('role')
-          .eq('id', user.id)
-          .single()
-        setIsAdmin(profile?.role === 'admin')
+      try {
+        const { data: { user } } = await supabase.auth.getUser()
+        if (user) {
+          const { data: profile } = await supabase
+            .from('profiles')
+            .select('role')
+            .eq('id', user.id)
+            .single()
 
-        // Fetch sales
-        let salesQuery = supabase.from('sales').select('*').order('created_at', { ascending: false })
-        // If not admin, only see own sales (though RLS should handle this, let's be explicit)
-        if (profile?.role !== 'admin') {
-          salesQuery = salesQuery.eq('user_id', user.id)
-        }
-        const { data: salesData } = await salesQuery
-        setSales(salesData || [])
+          // Fetch sales
+          let salesQuery = supabase.from('sales').select('*').order('created_at', { ascending: false })
+          // If not admin, only see own sales (though RLS should handle this, let's be explicit)
+          if (profile?.role !== 'admin') {
+            salesQuery = salesQuery.eq('user_id', user.id)
+          }
+          const { data: salesData } = await salesQuery
+          setSales(salesData || [])
 
-        // Fetch investments
-        let invQuery = supabase.from('investments').select('*').order('data', { ascending: false })
-        if (profile?.role !== 'admin') {
-          invQuery = invQuery.eq('user_id', user.id)
+          // Fetch investments
+          let invQuery = supabase.from('investments').select('*').order('data', { ascending: false })
+          if (profile?.role !== 'admin') {
+            invQuery = invQuery.eq('user_id', user.id)
+          }
+          const { data: invData } = await invQuery
+          setInvestments(invData || [])
         }
-        const { data: invData } = await invQuery
-        setInvestments(invData || [])
+      } catch (err) {
+        console.error(err)
+      } finally {
+        setLoading(false)
       }
-      setLoading(false)
     }
     fetchData()
   }, [])
 
-  const totalSales = sales.reduce((acc, sale) => acc + Number(sale.total), 0)
-  const totalInvestments = investments.reduce((acc, inv) => acc + Number(inv.valor), 0)
+  const totalSales = sales.reduce((acc: number, sale: any) => acc + Number(sale.total), 0)
+  const totalInvestments = investments.reduce((acc: number, inv: any) => acc + Number(inv.valor), 0)
   const netProfit = totalSales - totalInvestments
 
   const exportToCSV = (data: any[], filename: string) => {

@@ -1,4 +1,5 @@
-'use client'
+'use client';
+export const dynamic = 'force-dynamic';
 
 import { useState, useEffect } from 'react'
 import { DashboardLayout } from '@/components/dashboard/layout'
@@ -31,16 +32,20 @@ export default function ProductsPage() {
 
   useEffect(() => {
     async function fetchData() {
-      const { data: { user } } = await supabase.auth.getUser()
-      if (user) {
-        const { data: profile } = await supabase
-          .from('profiles')
-          .select('role')
-          .eq('id', user.id)
-          .single()
-        setIsAdmin(profile?.role === 'admin')
+      try {
+        const { data: { user } } = await supabase.auth.getUser()
+        if (user) {
+          const { data: profile } = await supabase
+            .from('profiles')
+            .select('role')
+            .eq('id', user.id)
+            .single()
+          setIsAdmin(profile?.role === 'admin')
+        }
+        await fetchProducts()
+      } catch (err) {
+        console.error(err)
       }
-      fetchProducts()
     }
     fetchData()
   }, [])

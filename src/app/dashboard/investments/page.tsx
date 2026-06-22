@@ -1,4 +1,5 @@
-'use client'
+'use client';
+export const dynamic = 'force-dynamic';
 
 import { useState, useEffect } from 'react'
 import { DashboardLayout } from '@/components/dashboard/layout'
@@ -11,8 +12,7 @@ import {
   Plus,
   Trash2,
   TrendingDown,
-  Loader2,
-  Calendar as CalendarIcon
+  Loader2
 } from 'lucide-react'
 import { toast } from 'sonner'
 import {
@@ -41,16 +41,20 @@ export default function InvestmentsPage() {
 
   useEffect(() => {
     async function checkRole() {
-      const { data: { user } } = await supabase.auth.getUser()
-      if (user) {
-        const { data: profile } = await supabase
-          .from('profiles')
-          .select('role')
-          .eq('id', user.id)
-          .single()
-        setIsAdmin(profile?.role === 'admin')
+      try {
+        const { data: { user } } = await supabase.auth.getUser()
+        if (user) {
+          const { data: profile } = await supabase
+            .from('profiles')
+            .select('role')
+            .eq('id', user.id)
+            .single()
+          setIsAdmin(profile?.role === 'admin')
+        }
+        await fetchInvestments()
+      } catch (err) {
+        console.error(err)
       }
-      fetchInvestments()
     }
     checkRole()
   }, [])
